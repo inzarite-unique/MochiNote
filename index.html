@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌸MochiNote</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>">
+  <!-- Load 8 Japanese + 12 English Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comic+Neue:wght@700&family=Fira+Code:wght@400;600&family=Inter:wght@400;600&family=Kaisei+Decol:wght@500;700&family=Klee+One:wght@400;600&family=Lobster&family=Merriweather:wght@400;700&family=Montserrat:wght@500;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@500;700&family=Rampart+One&family=Shadows+Into+Light&family=Space+Grotesk:wght@500;700&family=Yomogi&family=Zen+Kurenaido&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #fdf8f5;
+      --bg-surface: #ffffff;
+      --bg-board: #fffdf9;
+      --board-dot: #e2d5cc;
+      --border: #f0e4dc;
+      --input-border: #e6d5ca;
+      --text-main: #4a3f3a;
+      --text-muted: #8c7b73;
+      --btn-sec-bg: #f7efe9;
+      --btn-sec-hover: #efe2d9;
+      --btn-danger-bg: #ffe8e8;
+      --btn-danger-hover: #ffd6d6;
+      --btn-danger-text: #d65a5a;
+      --quick-note-bg: #fff9e6;
+      --quick-note-border: #f7e3a1;
+      --quick-note-text: #4a3f3a;
+      --mode-active-bg: #ffe4ec;
+      --mode-active-text: #c94a72;
+      --accent: #e87a90;
+      --accent-hover: #d8627a;
+      --handle-bg: rgba(74, 63, 58, 0.06);
+      --modal-bg: rgba(74, 63, 58, 0.4);
+    }
+
+    body.dark {
+      --bg-app: #19171a;
+      --bg-surface: #232025;
+      --bg-board: #1d1b1f;
+      --board-dot: #38333c;
+      --border: #353039;
+      --input-border: #463f4c;
+      --text-main: #f2eaee;
+      --text-muted: #a99ca3;
+      --btn-sec-bg: #2f2b33;
+      --btn-sec-hover: #3d3742;
+      --btn-danger-bg: #3e2226;
+      --btn-danger-hover: #522b30;
+      --btn-danger-text: #ff99a4;
+      --quick-note-bg: #2d291f;
+      --quick-note-border: #594e32;
+      --quick-note-text: #f2eaee;
+      --mode-active-bg: #452634;
+      --mode-active-text: #ffb3c6;
+      --accent: #f294a8;
+      --accent-hover: #e07b91;
+      --handle-bg: rgba(255, 255, 255, 0.08);
+      --modal-bg: rgba(0, 0, 0, 0.7);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Zen Maru Gothic', 'Inter', 'Noto Sans JP', sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* Sidebar */
+    #sidebar {
+      width: 295px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      z-index: 20;
+      box-shadow: 4px 0 16px rgba(130, 95, 80, 0.05);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    #sidebar h2 {
+      font-size: 14px;
+      color: var(--text-muted);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #search-box, #quick-title-input, #quick-input, #new-folder-input {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1.5px solid var(--input-border);
+      border-radius: 12px;
+      font-size: 13px;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    #quick-input { min-height: 58px; resize: vertical; }
+    #search-box:focus, #quick-title-input:focus, #quick-input:focus, #new-folder-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    #search-results {
+      display: none;
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--bg-app);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .search-hit {
+      padding: 6px 9px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .search-hit:hover { border-color: var(--accent); }
+    .search-hit-folder { font-weight: 700; color: var(--accent); font-size: 11px; }
+
+    .btn {
+      padding: 6px 11px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #ffffff; box-shadow: 0 2px 6px rgba(232, 122, 144, 0.28); }
+    body.dark .btn-primary { color: #19171a; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-secondary { background: var(--btn-sec-bg); color: var(--text-main); }
+    .btn-secondary:hover { background: var(--btn-sec-hover); }
+    .btn-danger { background: var(--btn-danger-bg); color: var(--btn-danger-text); }
+    .btn-danger:hover { background: var(--btn-danger-hover); }
+
+    #quick-notes-list {
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quick-note-item {
+      background: var(--quick-note-bg);
+      border: 1.5px solid var(--quick-note-border);
+      color: var(--quick-note-text);
+      border-radius: 14px;
+      padding: 9px 11px;
+      font-size: 13px;
+    }
+    .quick-note-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+    .quick-note-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      cursor: pointer;
+    }
+    .quick-note-body {
+      margin-top: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-weight: 500;
+    }
+    .quick-note-item.minimized .quick-note-body,
+    .quick-note-item.minimized .quick-note-actions { display: none; }
+    .quick-note-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+    .quick-note-actions button { font-size: 11px; padding: 4px 8px; }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: bold;
+      padding: 0 5px;
+      border-radius: 6px;
+    }
+    .icon-btn:hover { background: rgba(0,0,0,0.08); color: var(--text-main); }
+
+    /* Folders Section */
+    #folders-section {
+      border-top: 1.5px dashed var(--border);
+      padding-top: 10px;
+      max-height: 195px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .folder-create-row { display: flex; gap: 6px; }
+    #folders-list { overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+    .folder-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--btn-sec-bg);
+      color: var(--text-muted);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .folder-chip:hover { background: var(--btn-sec-hover); }
+    .folder-chip.active {
+      background: var(--mode-active-bg);
+      color: var(--mode-active-text);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Main Workspace */
+    #main { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+
+    /* Top Toolbar */
+    #toolbar {
+      background: var(--bg-surface);
+      border-bottom: 1.5px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 8px;
+      border-right: 1.5px dashed var(--border);
+    }
+    .toolbar-group:last-child { border-right: none; }
+    #current-folder-badge {
+      font-weight: 700;
+      color: var(--mode-active-text);
+      background: var(--mode-active-bg);
+      border: 1.5px solid var(--accent);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    select, input[type="number"], input[type="color"], input[type="date"] {
+      padding: 5px 8px;
+      border: 1.5px solid var(--input-border);
+      border-radius: 10px;
+      font-size: 12.5px;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: inherit;
+    }
+    input[type="color"] { width: 28px; height: 28px; padding: 2px; cursor: pointer; border-radius: 50%; }
+    input[type="range"] { width: 65px; accent-color: var(--accent); cursor: pointer; }
+
+    .mode-active {
+      background: var(--mode-active-bg) !important;
+      color: var(--mode-active-text) !important;
+      outline: 2px solid var(--accent);
+    }
+
+    /* Color Swatches & Cute Stamps */
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .swatch:hover { transform: scale(1.2); }
+    .stamp-btn {
+      background: var(--btn-sec-bg);
+      border: none;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+    }
+    .stamp-btn:hover { transform: scale(1.2); background: var(--mode-active-bg); }
+
+    /* Scrollable Whiteboard Area */
+    #board-container { flex: 1; position: relative; overflow: auto; }
+    #board-workspace {
+      position: relative;
+      width: 2400px;
+      height: 1800px;
+      background-color: var(--bg-board);
+      background-image: radial-gradient(var(--board-dot) 1.3px, transparent 1.3px);
+      background-size: 24px 24px;
+      transition: background-color 0.25s;
+    }
+    #board-workspace.bg-grid {
+      background-image:
+        linear-gradient(to right, var(--board-dot) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--board-dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    #board-workspace.bg-plain { background-image: none; }
+
+    #draw-canvas { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 5; }
+
+    /* Board Sticky Notes & Text Blocks */
+    .board-item {
+      position: absolute;
+      min-width: 170px;
+      min-height: 95px;
+      padding: 34px 14px 14px 14px;
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(100, 75, 65, 0.1);
+      border: 1.5px solid rgba(0,0,0,0.06);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      resize: both;
+      overflow: hidden;
+    }
+    .board-item.selected { outline: 2.5px solid var(--accent); }
+    .board-item.text-only {
+      background: transparent !important;
+      box-shadow: none;
+      border: 1.5px dashed transparent;
+      min-height: 50px;
+    }
+    .board-item.text-only:hover, .board-item.text-only.selected { border-color: var(--accent); }
+
+    /* Minimized Chip State */
+    .board-item.minimized {
+      height: 34px !important;
+      min-height: 34px !important;
+      width: auto !important;
+      min-width: 145px !important;
+      max-width: 260px !important;
+      padding: 0 !important;
+      resize: none !important;
+      border-radius: 999px !important;
+    }
+    .board-item.minimized .item-content { display: none; }
+    .board-item.minimized .item-handle { height: 34px; border-radius: 999px; }
+
+    .item-handle {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 30px;
+      cursor: grab;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 10px;
+      background: var(--handle-bg);
+      gap: 6px;
+    }
+    .item-handle:active { cursor: grabbing; }
+    .item-title {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: inherit;
+      outline: none;
+      min-width: 60px;
+      font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+    }
+    .item-controls { display: flex; align-items: center; gap: 2px; }
+    .item-content { flex: 1; outline: none; white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+
+    /* Trash Modal */
+    #trash-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--modal-bg);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    #trash-modal.open { display: flex; }
+    .modal-card {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      width: 440px;
+      max-width: 92vw;
+      max-height: 80vh;
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    #trash-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; max-height: 55vh; }
+    .trash-item {
+      border: 1.5px solid var(--border);
+      background: var(--bg-app);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <input type="text" id="search-box" placeholder="Search all folders & notes..." />
+    <div id="search-results"></div>
+
+    <h2 id="quick-notes-heading">Quick Notes (<span id="sidebar-folder-label"></span>)</h2>
+    <input type="text" id="quick-title-input" placeholder="Note title (optional)..." />
+    <textarea id="quick-input" placeholder="Jot down a quick thought... (Ctrl+Enter)"></textarea>
+    <button class="btn btn-primary" id="add-quick-note">+ Save Quick Note</button>
+    <div id="quick-notes-list"></div>
+
+    <div id="folders-section">
+      <h2 id="folders-heading">Folders</h2>
+      <div class="folder-create-row">
+        <input type="text" id="new-folder-input" placeholder="Folder name or date..." />
+        <button class="btn btn-primary" id="create-folder-btn">+</button>
+      </div>
+      <div id="folders-list"></div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main id="main">
+    <div id="toolbar">
+      <!-- Current Folder Badge + Date Picker -->
+      <div class="toolbar-group">
+        <span id="current-folder-badge" title="Current Folder">📁</span>
+        <input type="date" id="board-date" title="Jump to Date Folder" />
+        <button class="btn btn-secondary" id="today-btn">Today</button>
+      </div>
+
+      <!-- Create Notes + Pastel Swatches -->
+      <div class="toolbar-group">
+        <button class="btn btn-primary" id="add-sticky">+ Sticky</button>
+        <button class="btn btn-secondary" id="add-text">+ Text</button>
+        <div class="swatch" style="background:#ffe4ec" data-color="#ffe4ec" title="Sakura"></div>
+        <div class="swatch" style="background:#fff6cc" data-color="#fff6cc" title="Cream"></div>
+        <div class="swatch" style="background:#e2f5e5" data-color="#e2f5e5" title="Matcha"></div>
+        <div class="swatch" style="background:#e0f2fe" data-color="#e0f2fe" title="Sky"></div>
+        <div class="swatch" style="background:#f3e8ff" data-color="#f3e8ff" title="Lavender"></div>
+        <input type="color" id="note-bg" value="#fff6cc" title="Custom Note Color" />
+      </div>
+
+      <!-- Typography -->
+      <div class="toolbar-group">
+        <select id="font-family" title="Font Family">
+          <optgroup label="Japanese Fonts (日本語)">
+            <option value="'Zen Maru Gothic', sans-serif">Zen Maru Gothic (丸ゴシック)</option>
+            <option value="'Noto Sans JP', sans-serif">Noto Sans JP (ゴシック)</option>
+            <option value="'Noto Serif JP', serif">Noto Serif JP (明朝)</option>
+            <option value="'Klee One', cursive">Klee One (教科書・手書き風)</option>
+            <option value="'Yomogi', cursive">Yomogi (手書き)</option>
+            <option value="'Zen Kurenaido', sans-serif">Zen Kurenaido (ペン字風)</option>
+            <option value="'Kaisei Decol', serif">Kaisei Decol (デザイン明朝)</option>
+            <option value="'Rampart One', sans-serif">Rampart One (ポップ立体)</option>
+          </optgroup>
+          <optgroup label="English Fonts">
+            <option value="'Inter', sans-serif">Inter (Clean Sans)</option>
+            <option value="'Caveat', cursive">Caveat (Handwriting)</option>
+            <option value="'Shadows Into Light', cursive">Shadows Into Light</option>
+            <option value="'Permanent Marker', cursive">Permanent Marker</option>
+            <option value="'Pacifico', cursive">Pacifico (Script)</option>
+            <option value="'Lobster', cursive">Lobster (Display)</option>
+            <option value="'Playfair Display', serif">Playfair Display (Serif)</option>
+            <option value="'Merriweather', serif">Merriweather (Editorial)</option>
+            <option value="'Montserrat', sans-serif">Montserrat (Modern)</option>
+            <option value="'Space Grotesk', sans-serif">Space Grotesk (Tech)</option>
+            <option value="'Fira Code', monospace">Fira Code (Monospace)</option>
+            <option value="'Comic Neue', cursive">Comic Neue (Playful)</option>
+          </optgroup>
+        </select>
+        <input type="number" id="font-size" value="17" min="10" max="72" style="width: 54px;" title="Font Size" />
+        <input type="color" id="text-color" value="#4a3f3a" title="Text / Pen Color" />
+      </div>
+
+      <!-- Upgraded Drawing Tools -->
+      <div class="toolbar-group">
+        <button class="btn btn-secondary mode-active" id="mode-select">Select</button>
+        <button class="btn btn-secondary" id="mode-draw">Draw</button>
+        <select id="pen-style" title="Pen Style">
+          <option value="pen">✏️ Pen (ペン)</option>
+          <option value="marker">🖍️ Marker (マーカー)</option>
+          <option value="dashed">〰️ Dashed (点線)</option>
+          <option value="eraser">🧽 Eraser (消しゴム)</option>
+        </select>
+        <input type="range" id="pen-size" min="2" max="24" value="4" title="Brush Size" />
+        <button class="btn btn-secondary" id="undo-draw" title="Undo Last Line (1つ戻す)">↩️</button>
+        <button class="btn btn-secondary" id="clear-draw">Clear Ink</button>
+      </div>
+
+      <!-- Board Background Theme -->
+      <div class="toolbar-group">
+        <select id="board-bg-preset" title="Board Background">
+          <option value="cream">📒 Cream Dots</option>
+          <option value="grid">📐 Notebook Grid</option>
+          <option value="sakura">🌸 Sakura Paper</option>
+          <option value="matcha">🍵 Matcha Paper</option>
+          <option value="sky">☁️ Sky Paper</option>
+          <option value="plain">🤍 Clean White</option>
+        </select>
+        <input type="color" id="board-bg-custom" value="#fffdf9" title="Custom Board Color" />
+      </div>
+
+      <!-- Cute Stamps -->
+      <div class="toolbar-group">
+        <button class="stamp-btn" data-stamp="🌸">🌸</button>
+        <button class="stamp-btn" data-stamp="✨">✨</button>
+        <button class="stamp-btn" data-stamp="📌">📌</button>
+        <button class="stamp-btn" data-stamp="☕">☕</button>
+        <button class="stamp-btn" data-stamp="🎀">🎀</button>
+        <button class="stamp-btn" data-stamp="✅">✅</button>
+      </div>
+
+      <!-- Utilities -->
+      <div class="toolbar-group">
+        <button class="btn btn-secondary" id="trash-btn">Trash (0)</button>
+        <button class="btn btn-secondary" id="export-btn">Export</button>
+        <button class="btn btn-secondary" id="import-btn">Import</button>
+        <input type="file" id="import-file" accept=".json" style="display: none;" />
+        <button class="btn btn-secondary" id="lang-toggle">日本語</button>
+        <button class="btn btn-secondary" id="theme-toggle">Dark</button>
+        <button class="btn btn-danger" id="clear-all">Reset</button>
+      </div>
+    </div>
+
+    <div id="board-container">
+      <div id="board-workspace">
+        <canvas id="draw-canvas" width="2400" height="1800"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <!-- Trash Modal -->
+  <div id="trash-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="trash-modal-title">Trash</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-danger" id="empty-trash-btn">Empty Trash</button>
+          <button class="btn btn-secondary" id="close-trash-btn">Close</button>
+        </div>
+      </div>
+      <div id="trash-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const boardContainer = document.getElementById('board-container');
+    const board = document.getElementById('board-workspace');
+    const canvas = document.getElementById('draw-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const dateInput = document.getElementById('board-date');
+    const folderBadge = document.getElementById('current-folder-badge');
+    const foldersList = document.getElementById('folders-list');
+    const newFolderInput = document.getElementById('new-folder-input');
+    const searchBox = document.getElementById('search-box');
+    const searchResults = document.getElementById('search-results');
+
+    const fontSelect = document.getElementById('font-family');
+    const fontSizeInput = document.getElementById('font-size');
+    const noteBgInput = document.getElementById('note-bg');
+    const textColorInput = document.getElementById('text-color');
+    const penStyleSelect = document.getElementById('pen-style');
+    const penSizeInput = document.getElementById('pen-size');
+    const boardBgPreset = document.getElementById('board-bg-preset');
+    const boardBgCustom = document.getElementById('board-bg-custom');
+
+    const themeToggle = document.getElementById('theme-toggle');
+    const langToggle = document.getElementById('lang-toggle');
+    const trashBtn = document.getElementById('trash-btn');
+    const trashModal = document.getElementById('trash-modal');
+    const trashList = document.getElementById('trash-list');
+
+    let currentFolder = '';
+    let selectedItem = null;
+    let isDrawMode = false;
+    let isDrawing = false;
+    let inkHistory = [];
+
+    // --- Board Background Presets ---
+    const bgPresets = {
+      cream: { color: '#fffdf9', cls: '' },
+      grid: { color: '#fffdf9', cls: 'bg-grid' },
+      sakura: { color: '#fff5f8', cls: '' },
+      matcha: { color: '#f4faf4', cls: '' },
+      sky: { color: '#f2f9ff', cls: '' },
+      plain: { color: '#ffffff', cls: 'bg-plain' }
+    };
+
+    function applyBoardBg(preset, customColor = null) {
+      board.classList.remove('bg-grid', 'bg-plain');
+      if (customColor) {
+        board.style.backgroundColor = customColor;
+        localStorage.setItem('fb_board_bg', JSON.stringify({ preset: 'custom', color: customColor }));
+        return;
+      }
+      const cfg = bgPresets[preset] || bgPresets.cream;
+      if (cfg.cls) board.classList.add(cfg.cls);
+      board.style.backgroundColor = document.body.classList.contains('dark') ? '' : cfg.color;
+      boardBgCustom.value = cfg.color;
+      localStorage.setItem('fb_board_bg', JSON.stringify({ preset, color: cfg.color }));
+    }
+
+    boardBgPreset.onchange = () => applyBoardBg(boardBgPreset.value);
+    boardBgCustom.oninput = () => applyBoardBg('custom', boardBgCustom.value);
+
+    // --- Language Toggle (EN / JP) ---
+    const translations = {
+      en: {
+        searchPh: 'Search all folders & notes...',
+        quickNotes: 'Quick Notes',
+        titlePh: 'Note title (optional)...',
+        quickPlaceholder: 'Jot down a quick thought... (Ctrl+Enter)',
+        saveQuick: '+ Save Quick Note',
+        folders: 'Folders',
+        newFolderPh: 'New folder name or date...',
+        today: 'Today',
+        addSticky: '+ Sticky',
+        addText: '+ Text',
+        select: 'Select',
+        draw: 'Draw',
+        clearInk: 'Clear Ink',
+        trash: 'Trash',
+        exportBtn: 'Export',
+        importBtn: 'Import',
+        resetFolder: 'Reset',
+        dark: 'Dark',
+        light: 'Light',
+        toggleBtn: '日本語',
+        pinBtn: 'Pin to Board →',
+        delBtn: 'Delete',
+        confirmDel: 'Move this note to Trash?',
+        restore: 'Restore',
+        emptyTrash: 'Empty Trash',
+        close: 'Close',
+        trashEmpty: 'Trash is empty.',
+        noResults: 'No matching notes found.',
+        untitled: 'Untitled Note'
+      },
+      jp: {
+        searchPh: 'すべてのフォルダ・メモを検索...',
+        quickNotes: 'クイックメモ',
+        titlePh: 'タイトル（任意）...',
+        quickPlaceholder: 'メモを入力... (Ctrl+Enterで保存)',
+        saveQuick: '+ メモを保存',
+        folders: 'フォルダ一覧',
+        newFolderPh: '新しいフォルダ名 / 日付...',
+        today: '今日',
+        addSticky: '+ 付箋',
+        addText: '+ テキスト',
+        select: '選択',
+        draw: '描く',
+        clearInk: '線を消す',
+        trash: 'ゴミ箱',
+        exportBtn: '書き出し',
+        importBtn: '読み込み',
+        resetFolder: 'リセット',
+        dark: 'ダーク',
+        light: 'ライト',
+        toggleBtn: 'English',
+        pinBtn: 'ボードに貼る →',
+        delBtn: '削除',
+        confirmDel: 'このメモをゴミ箱に移動しますか？',
+        restore: '元に戻す',
+        emptyTrash: 'ゴミ箱を空にする',
+        close: '閉じる',
+        trashEmpty: 'ゴミ箱は空です。',
+        noResults: '一致するメモが見つかりません。',
+        untitled: '無題のメモ'
+      }
+    };
+
+    let currentLang = localStorage.getItem('fb_lang') || 'jp';
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const t = translations[lang];
+      localStorage.setItem('fb_lang', lang);
+
+      searchBox.placeholder = t.searchPh;
+      document.getElementById('quick-notes-heading').innerHTML = `${t.quickNotes} (<span id="sidebar-folder-label">${currentFolder}</span>)`;
+      document.getElementById('quick-title-input').placeholder = t.titlePh;
+      document.getElementById('quick-input').placeholder = t.quickPlaceholder;
+      document.getElementById('add-quick-note').textContent = t.saveQuick;
+      document.getElementById('folders-heading').textContent = t.folders;
+      newFolderInput.placeholder = t.newFolderPh;
+      document.getElementById('today-btn').textContent = t.today;
+      document.getElementById('add-sticky').textContent = t.addSticky;
+      document.getElementById('add-text').textContent = t.addText;
+      document.getElementById('mode-select').textContent = t.select;
+      document.getElementById('mode-draw').textContent = t.draw;
+      document.getElementById('clear-draw').textContent = t.clearInk;
+      document.getElementById('export-btn').textContent = t.exportBtn;
+      document.getElementById('import-btn').textContent = t.importBtn;
+      document.getElementById('clear-all').textContent = t.resetFolder;
+      document.getElementById('trash-modal-title').textContent = t.trash;
+      document.getElementById('empty-trash-btn').textContent = t.emptyTrash;
+      document.getElementById('close-trash-btn').textContent = t.close;
+      themeToggle.textContent = document.body.classList.contains('dark') ? t.light : t.dark;
+      langToggle.textContent = t.toggleBtn;
+      updateTrashCount();
+      renderQuickNotes();
+    }
+
+    langToggle.onclick = () => applyLanguage(currentLang === 'en' ? 'jp' : 'en');
+
+    // --- Dark Mode Toggle ---
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark', isDark);
+      const t = translations[currentLang];
+      themeToggle.textContent = isDark ? t.light : t.dark;
+      localStorage.setItem('fb_theme', isDark ? 'dark' : 'light');
+      if (isDark) {
+        board.style.backgroundColor = '';
+      } else {
+        const savedBg = JSON.parse(localStorage.getItem('fb_board_bg') || '{"preset":"cream"}');
+        applyBoardBg(savedBg.preset, savedBg.preset === 'custom' ? savedBg.color : null);
+      }
+    }
+    applyTheme(localStorage.getItem('fb_theme') === 'dark');
+    themeToggle.onclick = () => applyTheme(!document.body.classList.contains('dark'));
+
+    // --- Pastel Swatches & Cute Stamps ---
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.onclick = () => {
+        const color = sw.dataset.color;
+        noteBgInput.value = color;
+        if (selectedItem && !selectedItem.classList.contains('text-only')) {
+          selectedItem.style.backgroundColor = color;
+          saveBoard();
+        }
+      };
+    });
+
+    document.querySelectorAll('.stamp-btn').forEach(btn => {
+      btn.onclick = () => {
+        createBoardItem({
+          textOnly: true,
+          text: btn.dataset.stamp,
+          size: 40,
+          w: 90,
+          h: 85,
+          title: 'Stamp'
+        });
+      };
+    });
+
+    // --- Folder & Date Helpers ---
+    function getTodayStr() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function getKey(prefix, folder = currentFolder) {
+      return `${prefix}_${folder}`;
+    }
+
+    function getAllFolders() {
+      const savedList = JSON.parse(localStorage.getItem('fb_folders') || '[]');
+      const set = new Set([currentFolder, ...savedList]);
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const match = key.match(/^fb_(?:items|ink|quick)_(.+)$/);
+        if (match) {
+          const val = localStorage.getItem(key);
+          if (val && val !== '[]') set.add(match[1]);
+        }
+      }
+      return [...set].filter(Boolean).sort().reverse();
+    }
+
+    function saveFolderList(folderName) {
+      const list = new Set(JSON.parse(localStorage.getItem('fb_folders') || '[]'));
+      list.add(folderName);
+      localStorage.setItem('fb_folders', JSON.stringify([...list]));
+    }
+
+    function switchFolder(folderName) {
+      if (!folderName) return;
+      currentFolder = folderName;
+      saveFolderList(folderName);
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(folderName)) {
+        dateInput.value = folderName;
+      } else {
+        dateInput.value = '';
+      }
+
+      folderBadge.textContent = '📁 ' + folderName;
+      const label = document.getElementById('sidebar-folder-label');
+      if (label) label.textContent = folderName;
+      selectedItem = null;
+
+      document.querySelectorAll('.board-item').forEach(el => el.remove());
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      loadInk();
+      loadBoard();
+      renderQuickNotes();
+      renderFolders();
+    }
+
+    function renderFolders() {
+      const folders = getAllFolders();
+      foldersList.innerHTML = '';
+      folders.forEach(f => {
+        const chip = document.createElement('button');
+        chip.className = 'folder-chip' + (f === currentFolder ? ' active' : '');
+        chip.textContent = '📁 ' + f;
+        chip.onclick = () => switchFolder(f);
+        foldersList.appendChild(chip);
+      });
+    }
+
+    document.getElementById('create-folder-btn').onclick = () => {
+      const name = newFolderInput.value.trim();
+      if (!name) return;
+      newFolderInput.value = '';
+      switchFolder(name);
+    };
+    newFolderInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('create-folder-btn').click();
+    });
+
+    dateInput.onchange = () => { if (dateInput.value) switchFolder(dateInput.value); };
+    document.getElementById('today-btn').onclick = () => switchFolder(getTodayStr());
+
+    // --- Global Search ---
+    searchBox.addEventListener('input', () => {
+      const q = searchBox.value.trim().toLowerCase();
+      if (!q) { searchResults.style.display = 'none'; return; }
+      const hits = [];
+      getAllFolders().forEach(folder => {
+        if (folder.toLowerCase().includes(q)) hits.push({ folder, preview: `📁 ${folder}` });
+        const items = JSON.parse(localStorage.getItem(getKey('fb_items', folder)) || '[]');
+        items.forEach(it => {
+          if (`${it.title || ''} ${it.text || ''}`.toLowerCase().includes(q)) {
+            hits.push({ folder, preview: `📌 ${it.title ? it.title + ': ' : ''}${(it.text || '').slice(0, 40)}` });
+          }
+        });
+        const quicks = JSON.parse(localStorage.getItem(getKey('fb_quick', folder)) || '[]');
+        quicks.forEach(qn => {
+          const obj = typeof qn === 'string' ? { title: '', text: qn } : qn;
+          if (`${obj.title || ''} ${obj.text || ''}`.toLowerCase().includes(q)) {
+            hits.push({ folder, preview: `🗒️ ${obj.title ? obj.title + ': ' : ''}${(obj.text || '').slice(0, 40)}` });
+          }
+        });
+      });
+
+      searchResults.innerHTML = '';
+      searchResults.style.display = 'flex';
+      if (hits.length === 0) {
+        searchResults.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:4px;">${translations[currentLang].noResults}</div>`;
+        return;
+      }
+      hits.slice(0, 20).forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'search-hit';
+        div.innerHTML = `<div class="search-hit-folder">${h.folder}</div><div>${h.preview}</div>`;
+        div.onclick = () => {
+          switchFolder(h.folder);
+          searchBox.value = '';
+          searchResults.style.display = 'none';
+        };
+        searchResults.appendChild(div);
+      });
+    });
+
+    // --- Trash / Undo System ---
+    function getTrash() { return JSON.parse(localStorage.getItem('fb_trash') || '[]'); }
+    function setTrash(arr) { localStorage.setItem('fb_trash', JSON.stringify(arr)); updateTrashCount(); }
+    function moveToTrash(type, data) {
+      const trash = getTrash();
+      trash.unshift({ type, folder: currentFolder, data, deletedAt: new Date().toLocaleTimeString() });
+      setTrash(trash.slice(0, 50));
+    }
+    function updateTrashCount() {
+      trashBtn.textContent = `${translations[currentLang].trash} (${getTrash().length})`;
+    }
+    function renderTrashModal() {
+      const t = translations[currentLang];
+      const trash = getTrash();
+      trashList.innerHTML = '';
+      if (trash.length === 0) {
+        trashList.innerHTML = `<div style="color:var(--text-muted);font-size:13px;">${t.trashEmpty}</div>`;
+        return;
+      }
+      trash.forEach((entry, idx) => {
+        const row = document.createElement('div');
+        row.className = 'trash-item';
+        const title = entry.data.title || (entry.data.text || '').slice(0, 35) || t.untitled;
+        row.innerHTML = `<div><strong>[${entry.folder}]</strong> ${title}<div style="font-size:11px;color:var(--text-muted);">${entry.type === 'board' ? '📌 Board' : '🗒️ Quick'} • ${entry.deletedAt}</div></div>`;
+        const restoreBtn = document.createElement('button');
+        restoreBtn.className = 'btn btn-primary';
+        restoreBtn.textContent = t.restore;
+        restoreBtn.onclick = () => {
+          if (entry.type === 'board') {
+            const items = JSON.parse(localStorage.getItem(getKey('fb_items', entry.folder)) || '[]');
+            items.push(entry.data);
+            localStorage.setItem(getKey('fb_items', entry.folder), JSON.stringify(items));
+          } else {
+            const notes = JSON.parse(localStorage.getItem(getKey('fb_quick', entry.folder)) || '[]');
+            notes.unshift(entry.data);
+            localStorage.setItem(getKey('fb_quick', entry.folder), JSON.stringify(notes));
+          }
+          trash.splice(idx, 1);
+          setTrash(trash);
+          renderTrashModal();
+          if (entry.folder === currentFolder) switchFolder(currentFolder);
+        };
+        row.appendChild(restoreBtn);
+        trashList.appendChild(row);
+      });
+    }
+
+    trashBtn.onclick = () => { renderTrashModal(); trashModal.classList.add('open'); };
+    document.getElementById('close-trash-btn').onclick = () => trashModal.classList.remove('open');
+    document.getElementById('empty-trash-btn').onclick = () => {
+      if (!confirm(translations[currentLang].emptyTrash + '?')) return;
+      setTrash([]);
+      renderTrashModal();
+    };
+
+    // --- Upgraded Drawing Engine (Precise Eraser + Undo) ---
+    function loadInk() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      inkHistory = [];
+      const savedInk = localStorage.getItem(getKey('fb_ink'));
+      if (!savedInk) return;
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0);
+      img.src = savedInk;
+    }
+
+    const btnSelect = document.getElementById('mode-select');
+    const btnDraw = document.getElementById('mode-draw');
+
+    function enableDrawMode() {
+      isDrawMode = true;
+      canvas.style.pointerEvents = 'auto';
+      canvas.style.cursor = 'crosshair';
+      btnDraw.classList.add('mode-active');
+      btnSelect.classList.remove('mode-active');
+    }
+
+    btnSelect.onclick = () => {
+      isDrawMode = false;
+      canvas.style.pointerEvents = 'none';
+      canvas.style.cursor = 'default';
+      btnSelect.classList.add('mode-active');
+      btnDraw.classList.remove('mode-active');
+    };
+    btnDraw.onclick = enableDrawMode;
+    penStyleSelect.onchange = enableDrawMode;
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!isDrawMode) return;
+      inkHistory.push(canvas.toDataURL());
+      if (inkHistory.length > 25) inkHistory.shift();
+
+      isDrawing = true;
+      const style = penStyleSelect.value;
+      const size = parseInt(penSizeInput.value);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(e.offsetX, e.offsetY);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (style === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+        ctx.lineWidth = size * 1.5;
+      } else if (style === 'marker') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = textColorInput.value;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = size * 3;
+      } else if (style === 'dashed') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = textColorInput.value;
+        ctx.setLineDash([size * 2.5, size * 2]);
+        ctx.lineWidth = size;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = textColorInput.value;
+        ctx.lineWidth = size;
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!isDrawing) return;
+      ctx.lineTo(e.offsetX, e.offsetY);
+      ctx.stroke();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDrawing) {
+        isDrawing = false;
+        ctx.restore();
+        localStorage.setItem(getKey('fb_ink'), canvas.toDataURL());
+        renderFolders();
+      }
+    });
+
+    document.getElementById('undo-draw').onclick = () => {
+      if (inkHistory.length === 0) return;
+      const prev = inkHistory.pop();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0);
+        localStorage.setItem(getKey('fb_ink'), canvas.toDataURL());
+      };
+      img.src = prev;
+    };
+
+    document.getElementById('clear-draw').onclick = () => {
+      inkHistory.push(canvas.toDataURL());
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      localStorage.removeItem(getKey('fb_ink'));
+    };
+
+    // --- Board Items ---
+    function syncFontDropdown(fontFamilyStr) {
+      const clean = (fontFamilyStr || '').replace(/["']/g, '').split(',')[0].trim();
+      for (const opt of fontSelect.options) {
+        if (opt.value.replace(/["']/g, '').includes(clean)) {
+          fontSelect.value = opt.value;
+          return;
+        }
+      }
+    }
+
+    function createBoardItem(data = {}, shouldSave = true) {
+      const item = document.createElement('div');
+      item.className = 'board-item' + (data.textOnly ? ' text-only' : '') + (data.minimized ? ' minimized' : '');
+      const defaultX = boardContainer.scrollLeft + 60 + Math.random() * 100;
+      const defaultY = boardContainer.scrollTop + 60 + Math.random() * 100;
+      item.style.left = (data.x ?? defaultX) + 'px';
+      item.style.top = (data.y ?? defaultY) + 'px';
+      item.style.width = (data.w ?? 240) + 'px';
+      item.style.height = (data.h ?? (data.textOnly ? 70 : 160)) + 'px';
+      item.dataset.savedW = data.w ?? 240;
+      item.dataset.savedH = data.h ?? (data.textOnly ? 70 : 160);
+      item.style.backgroundColor = data.bg ?? noteBgInput.value;
+      item.style.fontFamily = data.font ?? fontSelect.value;
+      item.style.fontSize = (data.size ?? fontSizeInput.value) + 'px';
+      item.style.color = data.color ?? textColorInput.value;
+
+      const handle = document.createElement('div');
+      handle.className = 'item-handle';
+
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.className = 'item-title';
+      titleInput.placeholder = translations[currentLang].untitled;
+      titleInput.value = data.title ?? '';
+      titleInput.addEventListener('input', saveBoard);
+      titleInput.addEventListener('mousedown', (e) => e.stopPropagation());
+
+      const controls = document.createElement('div');
+      controls.className = 'item-controls';
+
+      const minBtn = document.createElement('button');
+      minBtn.className = 'icon-btn';
+      minBtn.textContent = data.minimized ? '+' : '−';
+      minBtn.onclick = (e) => {
+        e.stopPropagation();
+        const isMin = item.classList.toggle('minimized');
+        minBtn.textContent = isMin ? '+' : '−';
+        if (!isMin) {
+          item.style.width = item.dataset.savedW + 'px';
+          item.style.height = item.dataset.savedH + 'px';
+        }
+        saveBoard();
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn';
+      delBtn.textContent = '×';
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (!confirm(translations[currentLang].confirmDel)) return;
+        moveToTrash('board', serializeItem(item));
+        item.remove();
+        saveBoard();
+      };
+
+      controls.append(minBtn, delBtn);
+      handle.append(titleInput, controls);
+
+      const content = document.createElement('div');
+      content.className = 'item-content';
+      content.contentEditable = true;
+      content.innerText = data.text ?? (data.textOnly ? 'Type here...' : 'New note...');
+      content.addEventListener('input', saveBoard);
+
+      item.append(handle, content);
+      board.appendChild(item);
+
+      item.addEventListener('mousedown', () => {
+        if (selectedItem) selectedItem.classList.remove('selected');
+        selectedItem = item;
+        item.classList.add('selected');
+        syncFontDropdown(item.style.fontFamily);
+        fontSizeInput.value = parseInt(item.style.fontSize);
+      });
+
+      handle.addEventListener('mousedown', (e) => {
+        if (e.target === delBtn || e.target === minBtn || e.target === titleInput) return;
+        const startX = e.clientX - item.offsetLeft;
+        const startY = e.clientY - item.offsetTop;
+        function onMove(ev) {
+          item.style.left = Math.max(0, ev.clientX - startX) + 'px';
+          item.style.top = Math.max(0, ev.clientY - startY) + 'px';
+        }
+        function onUp() {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          saveBoard();
+        }
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+
+      new ResizeObserver(() => {
+        if (!item.classList.contains('minimized')) {
+          item.dataset.savedW = item.offsetWidth;
+          item.dataset.savedH = item.offsetHeight;
+          saveBoard();
+        }
+      }).observe(item);
+
+      if (shouldSave) saveBoard();
+    }
+
+    function serializeItem(el) {
+      return {
+        x: parseInt(el.style.left),
+        y: parseInt(el.style.top),
+        w: parseInt(el.dataset.savedW) || el.offsetWidth,
+        h: parseInt(el.dataset.savedH) || el.offsetHeight,
+        bg: el.style.backgroundColor,
+        font: el.style.fontFamily,
+        size: parseInt(el.style.fontSize),
+        color: el.style.color,
+        textOnly: el.classList.contains('text-only'),
+        minimized: el.classList.contains('minimized'),
+        title: el.querySelector('.item-title').value,
+        text: el.querySelector('.item-content').innerText
+      };
+    }
+
+    fontSelect.onchange = () => { if (selectedItem) { selectedItem.style.fontFamily = fontSelect.value; saveBoard(); } };
+    fontSizeInput.oninput = () => { if (selectedItem) { selectedItem.style.fontSize = fontSizeInput.value + 'px'; saveBoard(); } };
+    noteBgInput.oninput = () => { if (selectedItem && !selectedItem.classList.contains('text-only')) { selectedItem.style.backgroundColor = noteBgInput.value; saveBoard(); } };
+    textColorInput.oninput = () => { if (selectedItem) { selectedItem.style.color = textColorInput.value; saveBoard(); } };
+
+    document.getElementById('add-sticky').onclick = () => createBoardItem({ textOnly: false });
+    document.getElementById('add-text').onclick = () => createBoardItem({ textOnly: true });
+
+    // --- Persistence ---
+    function saveBoard() {
+      const items = [...document.querySelectorAll('.board-item')].map(serializeItem);
+      if (items.length === 0) localStorage.removeItem(getKey('fb_items'));
+      else localStorage.setItem(getKey('fb_items'), JSON.stringify(items));
+      renderFolders();
+    }
+
+    function loadBoard() {
+      const saved = JSON.parse(localStorage.getItem(getKey('fb_items')) || '[]');
+      saved.forEach(item => createBoardItem(item, false));
+    }
+
+    // --- Quick Notes Sidebar ---
+    const quickTitleInput = document.getElementById('quick-title-input');
+    const quickInput = document.getElementById('quick-input');
+    const quickList = document.getElementById('quick-notes-list');
+
+    function getQuickNotes() {
+      const raw = JSON.parse(localStorage.getItem(getKey('fb_quick')) || '[]');
+      return raw.map(n => typeof n === 'string' ? { title: n.slice(0, 18), text: n, minimized: false } : n);
+    }
+
+    function saveQuickNotes(notes) {
+      if (notes.length === 0) localStorage.removeItem(getKey('fb_quick'));
+      else localStorage.setItem(getKey('fb_quick'), JSON.stringify(notes));
+    }
+
+    function renderQuickNotes() {
+      const notes = getQuickNotes();
+      const t = translations[currentLang];
+      quickList.innerHTML = '';
+      notes.forEach((note, idx) => {
+        const card = document.createElement('div');
+        card.className = 'quick-note-item' + (note.minimized ? ' minimized' : '');
+
+        const header = document.createElement('div');
+        header.className = 'quick-note-header';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'quick-note-title';
+        titleSpan.textContent = note.title || note.text.slice(0, 20) || t.untitled;
+        titleSpan.onclick = () => {
+          note.minimized = !note.minimized;
+          saveQuickNotes(notes);
+          renderQuickNotes();
+        };
+
+        const minBtn = document.createElement('button');
+        minBtn.className = 'icon-btn';
+        minBtn.textContent = note.minimized ? '+' : '−';
+        minBtn.onclick = () => {
+          note.minimized = !note.minimized;
+          saveQuickNotes(notes);
+          renderQuickNotes();
+        };
+
+        header.append(titleSpan, minBtn);
+
+        const body = document.createElement('div');
+        body.className = 'quick-note-body';
+        body.textContent = note.text;
+
+        const actions = document.createElement('div');
+        actions.className = 'quick-note-actions';
+
+        const pinBtn = document.createElement('button');
+        pinBtn.className = 'btn btn-secondary';
+        pinBtn.textContent = t.pinBtn;
+        pinBtn.onclick = () => createBoardItem({ title: note.title, text: note.text, textOnly: false });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-danger';
+        delBtn.textContent = t.delBtn;
+        delBtn.onclick = () => {
+          if (!confirm(t.confirmDel)) return;
+          moveToTrash('quick', note);
+          notes.splice(idx, 1);
+          saveQuickNotes(notes);
+          renderQuickNotes();
+          renderFolders();
+        };
+
+        actions.append(pinBtn, delBtn);
+        card.append(header, body, actions);
+        quickList.appendChild(card);
+      });
+    }
+
+    function addQuickNote() {
+      const text = quickInput.value.trim();
+      const title = quickTitleInput.value.trim();
+      if (!text && !title) return;
+      const notes = getQuickNotes();
+      notes.unshift({ title: title || text.slice(0, 20), text, minimized: false });
+      saveQuickNotes(notes);
+      quickTitleInput.value = '';
+      quickInput.value = '';
+      renderQuickNotes();
+      renderFolders();
+    }
+
+    document.getElementById('add-quick-note').onclick = addQuickNote;
+    quickInput.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') addQuickNote();
+    });
+
+    // --- Export & Import Backup ---
+    document.getElementById('export-btn').onclick = () => {
+      const backup = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith('fb_')) backup[key] = localStorage.getItem(key);
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fontboard-backup-${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    const importFile = document.getElementById('import-file');
+    document.getElementById('import-btn').onclick = () => importFile.click();
+
+    importFile.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          let count = 0;
+          for (const [key, value] of Object.entries(data)) {
+            if (key.startsWith('fb_') && typeof value === 'string') {
+              localStorage.setItem(key, value);
+              count++;
+            }
+          }
+          switchFolder(currentFolder);
+          updateTrashCount();
+          alert(`Backup imported! Restored ${count} entries.`);
+        } catch {
+          alert('Invalid backup file.');
+        }
+        importFile.value = '';
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById('clear-all').onclick = () => {
+      if (!confirm(`Clear all notes and drawings in folder "${currentFolder}"?`)) return;
+      document.querySelectorAll('.board-item').forEach(el => el.remove());
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      localStorage.removeItem(getKey('fb_items'));
+      localStorage.removeItem(getKey('fb_ink'));
+      localStorage.removeItem(getKey('fb_quick'));
+      renderQuickNotes();
+      renderFolders();
+    };
+
+    // Initialize
+    const savedBg = JSON.parse(localStorage.getItem('fb_board_bg') || '{"preset":"cream"}');
+    if (savedBg.preset && savedBg.preset !== 'custom') boardBgPreset.value = savedBg.preset;
+    applyBoardBg(savedBg.preset, savedBg.preset === 'custom' ? savedBg.color : null);
+
+    currentFolder = getTodayStr();
+    dateInput.value = currentFolder;
+    applyLanguage(currentLang);
+    switchFolder(currentFolder);
+  </script>
+</body>
+</html>
