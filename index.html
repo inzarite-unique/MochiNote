@@ -214,22 +214,48 @@
     }
     .folder-create-row { display: flex; gap: 6px; }
     #folders-list { overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+    .folder-chip-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--btn-sec-bg);
+      border-radius: 999px;
+      padding-right: 4px;
+      border: 1.5px solid transparent;
+    }
+    .folder-chip-wrap.active {
+      background: var(--mode-active-bg);
+      border-color: var(--accent);
+    }
     .folder-chip {
       font-size: 12px;
-      padding: 4px 10px;
+      padding: 4px 4px 4px 10px;
       border-radius: 999px;
-      background: var(--btn-sec-bg);
+      background: transparent;
       color: var(--text-muted);
-      border: 1.5px solid transparent;
+      border: none;
       cursor: pointer;
       font-family: inherit;
     }
-    .folder-chip:hover { background: var(--btn-sec-hover); }
+    .folder-chip:hover { color: var(--text-main); }
     .folder-chip.active {
-      background: var(--mode-active-bg);
       color: var(--mode-active-text);
-      border-color: var(--accent);
       font-weight: 700;
+    }
+    .folder-del-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 50%;
+    }
+    .folder-del-btn:hover {
+      background: var(--btn-danger-bg);
+      color: var(--btn-danger-text);
     }
 
     /* Main Workspace */
@@ -670,6 +696,7 @@
         pinBtn: 'Pin to Board →',
         delBtn: 'Delete',
         confirmDel: 'Move this note to Trash?',
+        confirmFolderDel: (name) => `Delete folder "${name}" and its notes/drawings?`,
         restore: 'Restore',
         emptyTrash: 'Empty Trash',
         close: 'Close',
@@ -701,6 +728,7 @@
         pinBtn: 'ボードに貼る →',
         delBtn: '削除',
         confirmDel: 'このメモをゴミ箱に移動しますか？',
+        confirmFolderDel: (name) => `フォルダ「${name}」とその中のメモ・描画を削除しますか？`,
         restore: '元に戻す',
         emptyTrash: 'ゴミ箱を空にする',
         close: '閉じる',
@@ -841,15 +869,49 @@
       renderFolders();
     }
 
+    function deleteFolder(folderName) {
+      if (!confirm(translations[currentLang].confirmFolderDel(folderName))) return;
+
+      const updatedList = JSON.parse(localStorage.getItem('fb_folders') || '[]').filter(name => name !== folderName);
+      localStorage.setItem('fb_folders', JSON.stringify(updatedList));
+
+      localStorage.removeItem(getKey('fb_items', folderName));
+      localStorage.removeItem(getKey('fb_ink', folderName));
+      localStorage.removeItem(getKey('fb_quick', folderName));
+
+      if (currentFolder === folderName) {
+        const remaining = getAllFolders().filter(name => name !== folderName);
+        const nextFolder = remaining[0] || getTodayStr();
+        currentFolder = '';
+        switchFolder(nextFolder);
+      } else {
+        renderFolders();
+      }
+    }
+
     function renderFolders() {
       const folders = getAllFolders();
       foldersList.innerHTML = '';
       folders.forEach(f => {
+        const wrap = document.createElement('div');
+        wrap.className = 'folder-chip-wrap' + (f === currentFolder ? ' active' : '');
+
         const chip = document.createElement('button');
         chip.className = 'folder-chip' + (f === currentFolder ? ' active' : '');
         chip.textContent = '📁 ' + f;
         chip.onclick = () => switchFolder(f);
-        foldersList.appendChild(chip);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'folder-del-btn';
+        delBtn.textContent = '×';
+        delBtn.title = translations[currentLang].delBtn;
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          deleteFolder(f);
+        };
+
+        wrap.append(chip, delBtn);
+        foldersList.appendChild(wrap);
       });
     }
 
@@ -1320,7 +1382,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fontboard-backup-${getTodayStr()}.json`;
+      a.download = `mochinote-backup-${getTodayStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     };
